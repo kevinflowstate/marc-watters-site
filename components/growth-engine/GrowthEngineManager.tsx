@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { WsEmpty as EmptyState, WsNotice as InlineNotice, WsPageSkeleton as PageSkeleton } from "@/components/portal/WsState";
 import { Chip, Icon } from "@/components/ops/workspace/WorkspaceUI";
 import { useToast } from "@/components/ui/Toast";
+import GrowthClientDrawer from "@/components/growth-engine/GrowthClientDrawer";
+import { summariseMilestones } from "@/lib/growth-engine-status";
 import type { GrowthAdminClient, GrowthClientsResponse } from "@/lib/growth-engine-admin";
 
 function formatDate(value: string | null | undefined) {
@@ -30,6 +32,7 @@ export default function GrowthEngineManager({ embedded = false }: { embedded?: b
   const [manageOpen, setManageOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [savingClientId, setSavingClientId] = useState("");
+  const [openClientId, setOpenClientId] = useState("");
 
   async function loadClients() {
     setError("");
@@ -124,7 +127,7 @@ export default function GrowthEngineManager({ embedded = false }: { embedded?: b
         <div className="ws-panel-head">
           <div className="min-w-0 ws-ge-head-t">
             <h2 className="ws-h2">Active client portfolio</h2>
-            <p className="ws-caption">Open a workspace to review its strategy, delivery milestones, reports and files.</p>
+            <p className="ws-caption">Open a client for their build status and team notes.</p>
           </div>
           <span className="ws-caption">{activeClients.length} active</span>
         </div>
@@ -143,15 +146,13 @@ export default function GrowthEngineManager({ embedded = false }: { embedded?: b
               const published = client.reports.filter((report) => report.status === "published");
               const drafts = client.reports.filter((report) => report.status === "draft");
               const latest = published[0];
-              const milestones = Array.isArray(client.workspace?.implementation_milestones)
-                ? client.workspace.implementation_milestones
-                : [];
-              const completeMilestones = milestones.filter((milestone) => milestone.status === "complete").length;
+              const status = summariseMilestones(client.workspace?.implementation_milestones);
               return (
-                <Link
+                <button
                   key={client.id}
-                  href={`/admin/growth-engine/${client.id}`}
-                  className="ws-row ws-focus ws-ge-row no-underline"
+                  type="button"
+                  onClick={() => setOpenClientId(client.id)}
+                  className="ws-row ws-focus ws-ge-row"
                 >
                   <span className="ws-avatar is-md">
                     {initials(client)}
@@ -165,6 +166,10 @@ export default function GrowthEngineManager({ embedded = false }: { embedded?: b
                         <Chip tone="attn">
                           {drafts.length} draft{drafts.length === 1 ? "" : "s"}
                         </Chip>
+                      ) : status.waiting > 0 ? (
+                        <Chip tone="decide">
+                          {status.waiting} waiting on client
+                        </Chip>
                       ) : (
                         <Chip tone="ok">
                           Active
@@ -173,27 +178,35 @@ export default function GrowthEngineManager({ embedded = false }: { embedded?: b
                     </span>
                     <span className="ws-row-sub">{client.fullName}</span>
                     <span className="ws-row-sub ws-ge-latest">
-                      <span className="ws-ge-k">Latest report</span>{" "}
-                      {latest?.title || "First report not published yet"}
+                      <span className="ws-ge-k">Next</span>{" "}
+                      {status.next?.title || (status.total ? "All milestones complete" : "No milestones yet")}
                     </span>
                   </span>
                   <span className="ws-ge-cols">
                     <span className="ws-ge-metrics">
+                      <ClientMetric label="Progress" value={status.total ? `${status.complete}/${status.total}` : "-"} />
                       <ClientMetric label="Reports" value={String(published.length)} />
-                      <ClientMetric label="Milestones" value={milestones.length ? `${completeMilestones}/${milestones.length}` : "—"} />
                       <ClientMetric label="Files" value={String(client.assets.length)} />
                     </span>
                     <span className="ws-ge-when">
-                      <span>{formatDate(latest?.published_at)}</span>
-                      <span className="ws-link">Open workspace</span>
+                      <span>{latest ? `Report ${formatDate(latest.published_at)}` : "No report yet"}</span>
+                      <span className="ws-link">Status and notes</span>
                     </span>
                   </span>
-                </Link>
+                </button>
               );
             })}
           </div>
         )}
       </section>
+
+      {openClientId && clients.find((client) => client.id === openClientId) && (
+        <GrowthClientDrawer
+          key={openClientId}
+          client={clients.find((client) => client.id === openClientId)!}
+          onClose={() => setOpenClientId("")}
+        />
+      )}
 
       {manageOpen && (
         <div className="ws-overlay ws-ge-overlay" role="dialog" aria-modal="true" aria-label="Manage Growth Engine access">

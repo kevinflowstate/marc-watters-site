@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireGrowthManager } from "@/lib/growth-engine";
 
-const statuses = new Set(["planned", "in_progress", "complete"]);
+const statuses = new Set(["planned", "in_progress", "waiting", "complete"]);
 const owners = new Set(["Flow State", "Client", "Shared"]);
 
 function cleanMilestones(value: unknown) {
