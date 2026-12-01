@@ -30,13 +30,6 @@ const flow = [
   { n: "05", t: "You quote", s: "Turn up to a warm lead" },
 ];
 
-const rules: [string, string][] = [
-  ["Nothing goes out without you", "Every quote, invoice and message comes to you as a draft first."],
-  ["It never touches money", "It tells you who owes you and drafts the chaser. It can't move a penny."],
-  ["It asks instead of guessing", "A rate it doesn't have or a job that might clash, it asks first."],
-  ["You own it", "Your accounts, your data, built inside what you already use."],
-];
-
 function Book({ className = "" }: { className?: string }) {
   return (
     <a className={`geb-btn ${className}`} href="#ge-book">
@@ -57,7 +50,7 @@ export default function GrowthEngineOverview() {
       <link rel="stylesheet" href={FONTS} precedence="default" />
 
       <section className="geb-hero">
-        <div className="geb-hero-bg" role="img" aria-label="A builder in his van at night on his phone" />
+        <div className="geb-hero-bg" role="img" aria-label="A building site at dusk" />
         <div className="geb-wrap geb-hero-in">
           <p className="geb-eyebrow">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -112,20 +105,6 @@ export default function GrowthEngineOverview() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      <section className="geb-sec geb-rules-sec">
-        <div className="geb-wrap">
-          <div className="geb-head">
-            <p className="geb-lbl">You stay in charge</p>
-            <h2 className="geb-h2 is-md">It does the graft. You make the calls.</h2>
-          </div>
-          <div className="geb-rules">
-            {rules.map(([h, t]) => (
-              <div key={h} className="geb-rule"><h3>{h}</h3><p>{t}</p></div>
-            ))}
-          </div>
         </div>
       </section>
 

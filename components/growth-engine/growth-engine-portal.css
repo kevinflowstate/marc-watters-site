@@ -14,6 +14,9 @@
 .geb-portal .geb-wrap { max-width: none; padding-inline: clamp(20px, 4vw, 48px); }
 
 .geb-portal .geb-hero { min-height: 520px; padding-block: 64px 56px; }
+/* a general site shot instead of the van photo; the booking section drops its copy so it isn't repeated */
+.geb-portal .geb-hero-bg { background-image: url("/images/growth-engine/site-dusk.jpg"); background-position: center 55%; }
+.geb-portal .geb-book-bg { background-image: none; }
 .geb-portal .geb-eyebrow { margin: 0 0 22px; }
 .geb-portal .geb-h1 { font-size: clamp(52px, 6.4vw, 104px); margin-top: 0; }
 .geb-portal .geb-sub { font-size: 19px; }
@@ -26,7 +29,6 @@
 .geb-portal .geb-engine h3 { font-size: 40px; }
 .geb-portal .geb-engine .geb-ticks { margin-top: 4px; }
 .geb-portal .geb-flow { margin-top: 16px; }
-.geb-portal .geb-rule h3 { font-size: 26px; }
 
 .geb-portal .geb-book { padding-block: 72px; }
 .geb-portal .geb-book-in { grid-template-columns: 0.85fr 1.15fr; }
@@ -38,6 +40,7 @@
 @media (max-width: 760px) {
   .geb-portal { margin-inline: -16px; border-inline: 0; }
   .geb-portal .geb-hero { min-height: 560px; padding-block: 48px 40px; }
+  .geb-portal .geb-hero-bg { background-position: 60% 40%; }
   .geb-portal .geb-sec { padding-block: 52px; }
   .geb-portal .geb-iframe { min-height: 820px; }
 }
