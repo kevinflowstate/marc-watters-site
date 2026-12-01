@@ -3,9 +3,12 @@ import { getClients, savePlan, completePlan } from "@/lib/admin-data";
 import { notifyPortalUsers } from "@/lib/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isClientActive } from "@/lib/client-lifecycle";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { learnFromSavedPlan } from "@/lib/business-plan-ai/learn";
 
 export const dynamic = "force-dynamic";
+// Learning from an AI draft runs after the response and makes one Claude call.
+export const maxDuration = 300;
 export const revalidate = 0;
 
 const NO_STORE_HEADERS = {
@@ -76,6 +79,11 @@ export async function POST(request: Request) {
     .eq("id", body.plan.id)
     .maybeSingle<{ id: string }>();
 
+  // An AI-drafted plan carries its draft id so learning can run after the save; it is not plan data.
+  const aiDraftId: string | null =
+    typeof body.plan.ai_draft_id === "string" ? body.plan.ai_draft_id : typeof body.ai_draft_id === "string" ? body.ai_draft_id : null;
+  delete body.plan.ai_draft_id;
+
   const result = await savePlan(body.plan);
   if (result.error) {
     return NextResponse.json({ error: result.error }, { status: 500 });
@@ -86,6 +94,19 @@ export async function POST(request: Request) {
     .select("user_id")
     .eq("id", body.plan.client_id)
     .single<{ user_id: string }>();
+
+  // The plan started as an AI draft: once it is saved, compare Marc's final plan with the draft
+  // and fold what he changed into the guidance for the next draft. Runs after the response.
+  const savedPlanId = result.planId || body.plan.id;
+  if (aiDraftId && savedPlanId) {
+    after(async () => {
+      try {
+        await learnFromSavedPlan(createAdminClient(), aiDraftId, savedPlanId);
+      } catch (error) {
+        console.error("business_plan_ai_learn_failed", error instanceof Error ? error.message : error);
+      }
+    });
+  }
 
   if (clientProfile?.user_id) {
     const created = !existingPlan;

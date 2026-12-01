@@ -159,6 +159,8 @@ export interface BusinessPlan {
   phases: BusinessPlanPhase[];
   discovery_answers?: Record<string, string>;
   pdf_url?: string;
+  /** Set only while saving a plan that started as an AI draft (not stored on the plan). */
+  ai_draft_id?: string;
 }
 
 export interface DemoClient {
