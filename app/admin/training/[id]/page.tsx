@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useToast } from "@/components/ui/Toast";
 import { formatFileSize, guessAttachmentType } from "@/lib/attachments";
 import type { TrainingModule, ModuleContent, Attachment, ContentType } from "@/lib/types";
+import { LessonVideoInput, useLessonVideoFile } from "@/components/training/LessonVideoInput";
 import ModuleCover from "@/components/training/ModuleCover";
 import { Empty, Icon, SkeletonRows } from "@/components/ops/workspace/WorkspaceUI";
 
@@ -57,6 +58,9 @@ export default function ModuleEditorPage() {
   const [expandedLesson, setExpandedLesson] = useState<string | null>(null);
   const [showAddLesson, setShowAddLesson] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
+
+  const newVideo = useLessonVideoFile();
+  const [adding, setAdding] = useState(false);
 
   // New lesson form state
   const [newTitle, setNewTitle] = useState("");
@@ -139,8 +143,10 @@ export default function ModuleEditorPage() {
   }
 
   async function addLesson() {
-    if (!newTitle.trim()) return;
+    if (!newTitle.trim() || adding) return;
+    setAdding(true);
     try {
+      const url = newType === "video" ? await newVideo.upload(newUrl) : newUrl;
       const res = await fetch("/api/admin/training/lessons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -148,7 +154,7 @@ export default function ModuleEditorPage() {
           module_id: id,
           title: newTitle,
           content_type: newType,
-          content_url: newUrl || null,
+          content_url: url || null,
           content_text: newDescription || null,
           duration_minutes: newDuration ? parseInt(newDuration) : null,
           attachments: newAttachments,
@@ -156,14 +162,17 @@ export default function ModuleEditorPage() {
       });
       if (res.ok) {
         toast("Lesson added");
+        newVideo.choose(null);
         setNewTitle(""); setNewType("video"); setNewUrl(""); setNewDuration(""); setNewDescription(""); setNewAttachments([]);
         setShowAddLesson(false);
         await loadModule();
       } else {
         toast("Failed to add lesson", "error");
       }
-    } catch {
-      toast("Failed to add lesson", "error");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Failed to add lesson", "error");
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -381,6 +390,7 @@ export default function ModuleEditorPage() {
         <div className="ws-panel-head">
           <h2 className="ws-h2">Lessons</h2>
           <button
+            disabled={adding}
             onClick={() => setShowAddLesson(!showAddLesson)}
             className="ws-btn ws-btn-primary ws-focus"
           >
@@ -391,7 +401,7 @@ export default function ModuleEditorPage() {
 
         {/* Add lesson form */}
         {showAddLesson && (
-          <div className="ws-tr-addform">
+          <fieldset disabled={adding} className="ws-tr-addform">
             <h3 className="ws-h3">New lesson</h3>
             <div className="ws-tr-fields">
               <div>
@@ -408,7 +418,7 @@ export default function ModuleEditorPage() {
                 <label className="ws-label">Type</label>
                 <select
                   value={newType}
-                  onChange={(e) => setNewType(e.target.value as ContentType)}
+                  onChange={(e) => { newVideo.choose(null); setNewType(e.target.value as ContentType); }}
                   className="ws-input"
                 >
                   <option value="video">Video</option>
@@ -418,10 +428,10 @@ export default function ModuleEditorPage() {
                 </select>
               </div>
               <div>
-                <label className="ws-label">
-                  {newType === "video" ? "Video URL (YouTube, Vimeo, or Fathom)" : newType === "pdf" ? "Upload File or Paste URL" : "URL (optional)"}
-                </label>
-                {newType === "pdf" ? (
+                {newType !== "video" && <label className="ws-label">{newType === "pdf" ? "Upload File or Paste URL" : "URL (optional)"}</label>}
+                {newType === "video" ? (
+                  <LessonVideoInput video={newVideo} url={newUrl} onUrl={setNewUrl} disabled={adding} />
+                ) : newType === "pdf" ? (
                   <div className="ws-tr-stack">
                     <input
                       type="file"
@@ -456,7 +466,7 @@ export default function ModuleEditorPage() {
                     type="text"
                     value={newUrl}
                     onChange={(e) => setNewUrl(e.target.value)}
-                    placeholder={newType === "video" ? "https://fathom.video/share/... or YouTube/Vimeo URL" : "https://..."}
+                    placeholder="https://..."
                     className="ws-input"
                   />
                 )}
@@ -521,10 +531,10 @@ export default function ModuleEditorPage() {
               </div>
             </div>
             <div className="ws-tr-acts mt-4">
-              <button onClick={addLesson} className="ws-btn ws-btn-primary ws-focus">Add lesson</button>
+              <button onClick={addLesson} disabled={!newTitle.trim() || adding || Boolean(newVideo.error) || uploadingNewAttachments} className="ws-btn ws-btn-primary ws-focus">{adding ? "Saving…" : "Add lesson"}</button>
               <button onClick={() => setShowAddLesson(false)} className="ws-btn ws-btn-quiet ws-focus">Cancel</button>
             </div>
-          </div>
+          </fieldset>
         )}
 
         {/* Lessons list */}
@@ -549,7 +559,7 @@ export default function ModuleEditorPage() {
                   body: JSON.stringify({ id: lesson.id, ...updates }),
                 });
                 if (res.ok) { toast("Lesson updated"); await loadModule(); }
-                else { toast("Failed to update lesson", "error"); }
+                else { throw new Error("Failed to update lesson"); }
               }}
             />
           ))}
@@ -603,6 +613,7 @@ function LessonCard({
 }) {
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
+  const editVideo = useLessonVideoFile();
   const [editTitle, setEditTitle] = useState(lesson.title);
   const [editUrl, setEditUrl] = useState(lesson.content_url || "");
   const [editText, setEditText] = useState(lesson.content_text || "");
@@ -700,7 +711,7 @@ function LessonCard({
         <div className="ws-tr-lesson-body">
           {editing ? (
             /* Edit mode */
-            <div className="ws-tr-stack is-lg">
+            <fieldset className="ws-tr-stack is-lg" disabled={savingLesson}>
               <div className="ws-tr-fields">
                 <div>
                   <label className="ws-label">Title</label>
@@ -708,7 +719,7 @@ function LessonCard({
                 </div>
                 <div>
                   <label className="ws-label">Type</label>
-                  <select value={editType} onChange={(e) => setEditType(e.target.value as ContentType)} className="ws-input">
+                  <select value={editType} onChange={(e) => { editVideo.choose(null); setEditType(e.target.value as ContentType); }} className="ws-input">
                     <option value="video">Video</option>
                     <option value="text">Article</option>
                     <option value="pdf">Document</option>
@@ -716,8 +727,13 @@ function LessonCard({
                   </select>
                 </div>
                 <div>
-                  <label className="ws-label">URL</label>
-                  <input type="text" value={editUrl} onChange={(e) => setEditUrl(e.target.value)} placeholder="https://..." className="ws-input" />
+                  {editType === "video" ? (
+                    <LessonVideoInput video={editVideo} url={editUrl} onUrl={setEditUrl} disabled={savingLesson} />
+                  ) : (
+                    <label className="ws-label">URL
+                      <input type="text" value={editUrl} onChange={(e) => setEditUrl(e.target.value)} placeholder="https://..." className="ws-input" />
+                    </label>
+                  )}
                 </div>
                 <div>
                   <label className="ws-label">Duration (minutes)</label>
@@ -801,20 +817,28 @@ function LessonCard({
               </div>
               <div className="ws-tr-acts">
                 <button
-                  disabled={savingLesson || !editTitle.trim()}
+                  disabled={savingLesson || !editTitle.trim() || Boolean(editVideo.error) || uploadingAttachments}
                   onClick={async () => {
                     setSavingLesson(true);
-                    await onSave({
-                      title: editTitle,
-                      content_type: editType,
-                      content_url: editUrl || null,
-                      content_text: editText || null,
-                      duration_minutes: editDuration ? parseInt(editDuration) : null,
-                      module_id: editModuleId,
-                      attachments: editAttachments,
-                    });
-                    setSavingLesson(false);
-                    setEditing(false);
+                    try {
+                      const url = editType === "video" ? await editVideo.upload(editUrl) : editUrl;
+                      await onSave({
+                        title: editTitle,
+                        content_type: editType,
+                        content_url: url || null,
+                        content_text: editText || null,
+                        duration_minutes: editDuration ? parseInt(editDuration) : null,
+                        module_id: editModuleId,
+                        attachments: editAttachments,
+                      });
+                      setEditUrl(url);
+                      editVideo.choose(null);
+                      setEditing(false);
+                    } catch (error) {
+                      toast(error instanceof Error ? error.message : "Failed to update lesson", "error");
+                    } finally {
+                      setSavingLesson(false);
+                    }
                   }}
                   className="ws-btn ws-btn-primary ws-focus"
                 >
@@ -822,6 +846,7 @@ function LessonCard({
                 </button>
                 <button
                   onClick={() => {
+                    editVideo.choose(null);
                     setEditTitle(lesson.title);
                     setEditUrl(lesson.content_url || "");
                     setEditText(lesson.content_text || "");
@@ -836,7 +861,7 @@ function LessonCard({
                   Cancel
                 </button>
               </div>
-            </div>
+            </fieldset>
           ) : (
             /* View mode */
             <>
