@@ -329,7 +329,16 @@ export default function ModuleView() {
                         <div>
                           <h3 className="ws-field-l">Attachments</h3>
                           <div className="ws-tr-files">
-                            {lesson.attachments.map((attachment) => (
+                            {lesson.attachments.map((attachment) => attachment.type === "video" ? (
+                              <details key={attachment.id}>
+                                <summary className="ws-tr-file is-link ws-focus">
+                                  <span className="ws-tr-file-n">{attachment.name}</span>
+                                  <span className="ws-tr-file-act">Watch video</span>
+                                </summary>
+                                <video controls playsInline preload="none" src={attachment.url}
+                                  aria-label={attachment.name} className="w-full" />
+                              </details>
+                            ) : (
                               <a
                                 key={attachment.id}
                                 href={attachment.url}

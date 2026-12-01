@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useToast } from "@/components/ui/Toast";
-import { formatFileSize, guessAttachmentType } from "@/lib/attachments";
+import { SupportingFileInput } from "@/components/training/SupportingFileInput";
 import type { TrainingModule, ModuleContent, Attachment, ContentType } from "@/lib/types";
 import { LessonVideoInput, useLessonVideoFile } from "@/components/training/LessonVideoInput";
 import ModuleCover from "@/components/training/ModuleCover";
@@ -93,33 +93,6 @@ export default function ModuleEditorPage() {
   }, [id]);
 
   useEffect(() => { loadModule(); }, [loadModule]);
-
-  async function uploadAttachments(files: FileList | File[]): Promise<Attachment[]> {
-    const fileArray = Array.from(files);
-    const uploaded: Attachment[] = [];
-
-    for (const file of fileArray) {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("bucket", "training-resources");
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-
-      if (!res.ok) {
-        throw new Error(`upload_failed:${file.name}`);
-      }
-
-      const data = await res.json();
-      uploaded.push({
-        id: crypto.randomUUID(),
-        name: data.fileName || file.name,
-        url: data.url,
-        type: guessAttachmentType(file.name, file.type),
-        size: formatFileSize(file.size),
-      });
-    }
-
-    return uploaded;
-  }
 
   async function saveModule(updates: Record<string, unknown>) {
     setSaving(true);
@@ -390,7 +363,7 @@ export default function ModuleEditorPage() {
         <div className="ws-panel-head">
           <h2 className="ws-h2">Lessons</h2>
           <button
-            disabled={adding}
+            disabled={adding || uploadingNewAttachments}
             onClick={() => setShowAddLesson(!showAddLesson)}
             className="ws-btn ws-btn-primary ws-focus"
           >
@@ -492,30 +465,9 @@ export default function ModuleEditorPage() {
                 />
               </div>
               <div className="ws-tr-span2">
-                <label className="ws-label">Supporting files <span>(optional)</span></label>
                 <div className="ws-tr-stack">
-                  <input
-                    type="file"
-                    multiple
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.zip,.png,.jpg,.jpeg,.webp"
-                    onChange={async (e) => {
-                      const files = e.target.files;
-                      if (!files?.length) return;
-                      setUploadingNewAttachments(true);
-                      try {
-                        const uploaded = await uploadAttachments(files);
-                        setNewAttachments((prev) => [...prev, ...uploaded]);
-                        toast(uploaded.length === 1 ? "File attached" : `${uploaded.length} files attached`);
-                      } catch {
-                        toast("Failed to upload file", "error");
-                      } finally {
-                        setUploadingNewAttachments(false);
-                        e.target.value = "";
-                      }
-                    }}
-                    className="ws-input ws-tr-fileinput"
-                  />
-                  {uploadingNewAttachments && <p className="ws-caption">Uploading...</p>}
+                  <SupportingFileInput busy={uploadingNewAttachments} setBusy={setUploadingNewAttachments}
+                    onAttach={(file) => setNewAttachments((previous) => [...previous, file])} />
                   {newAttachments.length > 0 && (
                     <div className="ws-tr-files">
                       {newAttachments.map((attachment) => (
@@ -532,7 +484,7 @@ export default function ModuleEditorPage() {
             </div>
             <div className="ws-tr-acts mt-4">
               <button onClick={addLesson} disabled={!newTitle.trim() || adding || Boolean(newVideo.error) || uploadingNewAttachments} className="ws-btn ws-btn-primary ws-focus">{adding ? "Saving…" : "Add lesson"}</button>
-              <button onClick={() => setShowAddLesson(false)} className="ws-btn ws-btn-quiet ws-focus">Cancel</button>
+              <button disabled={uploadingNewAttachments} onClick={() => setShowAddLesson(false)} className="ws-btn ws-btn-quiet ws-focus">Cancel</button>
             </div>
           </fieldset>
         )}
@@ -763,44 +715,9 @@ function LessonCard({
                   <textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={4} placeholder="Lesson description..." className="ws-input" />
                 </div>
                 <div className="ws-tr-span2">
-                  <label className="ws-label">Supporting files</label>
                   <div className="ws-tr-stack">
-                    <input
-                      type="file"
-                      multiple
-                      accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.zip,.png,.jpg,.jpeg,.webp"
-                      onChange={async (e) => {
-                        const files = e.target.files;
-                        if (!files?.length) return;
-                        setUploadingAttachments(true);
-                        try {
-                          const uploaded = await Promise.all(Array.from(files).map(async (file) => {
-                            const fd = new FormData();
-                            fd.append("file", file);
-                            fd.append("bucket", "training-resources");
-                            const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-                            if (!res.ok) throw new Error("upload_failed");
-                            const data = await res.json();
-                            return {
-                              id: crypto.randomUUID(),
-                              name: data.fileName || file.name,
-                              url: data.url,
-                              type: guessAttachmentType(file.name, file.type),
-                              size: formatFileSize(file.size),
-                            } satisfies Attachment;
-                          }));
-                          setEditAttachments((prev) => [...prev, ...uploaded]);
-                          toast(uploaded.length === 1 ? "File attached" : `${uploaded.length} files attached`);
-                        } catch {
-                          toast("Failed to upload file", "error");
-                        } finally {
-                          setUploadingAttachments(false);
-                          e.target.value = "";
-                        }
-                      }}
-                      className="ws-input ws-tr-fileinput"
-                    />
-                    {uploadingAttachments && <p className="ws-caption">Uploading...</p>}
+                    <SupportingFileInput busy={uploadingAttachments} setBusy={setUploadingAttachments}
+                      onAttach={(file) => setEditAttachments((previous) => [...previous, file])} />
                     {editAttachments.length > 0 && (
                       <div className="ws-tr-files">
                         {editAttachments.map((attachment) => (
@@ -825,7 +742,7 @@ function LessonCard({
                       await onSave({
                         title: editTitle,
                         content_type: editType,
-                        content_url: url || null,
+                        ...(url !== (lesson.content_url || "") ? { content_url: url || null } : {}),
                         content_text: editText || null,
                         duration_minutes: editDuration ? parseInt(editDuration) : null,
                         module_id: editModuleId,
@@ -844,7 +761,7 @@ function LessonCard({
                 >
                   {savingLesson ? "Saving..." : "Save changes"}
                 </button>
-                <button
+                <button disabled={uploadingAttachments}
                   onClick={() => {
                     editVideo.choose(null);
                     setEditTitle(lesson.title);
