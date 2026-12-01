@@ -56,6 +56,10 @@ export interface GrowthMilestone {
   status: GrowthMilestoneStatus;
   targetDate?: string;
   note?: string;
+  /** Optional 0-100 progress within this milestone (e.g. a workstream that is 55% built). */
+  progress?: number;
+  /** Optional relative weight. When any milestone has a weight or progress, overall progress is weighted. */
+  weight?: number;
 }
 
 export interface GrowthNote {

@@ -57,8 +57,16 @@ export default function GrowthStatusView({
       <section className="ws-strip" aria-label="Progress summary">
         <div className="ws-stat is-static">
           <p className="ws-stat-l">Progress</p>
-          <p className="ws-stat-n">{summary.total ? `${summary.complete} of ${summary.total}` : "-"}</p>
-          <p className="ws-stat-s">{summary.total ? `${summary.percent}% complete` : "Plan being set up"}</p>
+          <p className="ws-stat-n">
+            {!summary.total ? "-" : summary.weighted ? `${summary.percent}%` : `${summary.complete} of ${summary.total}`}
+          </p>
+          <p className="ws-stat-s">
+            {!summary.total
+              ? "Plan being set up"
+              : summary.weighted
+                ? `${summary.complete} of ${summary.total} milestones done`
+                : `${summary.percent}% complete`}
+          </p>
         </div>
         <div className="ws-stat is-static">
           <p className="ws-stat-l">In progress</p>
@@ -109,6 +117,9 @@ export default function GrowthStatusView({
                   </div>
                   {group.items.map((milestone) => {
                     const sub = [
+                      group.status !== "complete" && typeof milestone.progress === "number" && milestone.progress > 0
+                        ? `${milestone.progress}%`
+                        : "",
                       milestoneOwnerLabel(milestone.owner, audience),
                       milestone.targetDate ? `Target ${shortDay(milestone.targetDate)}` : "",
                     ].filter(Boolean).join(" · ");

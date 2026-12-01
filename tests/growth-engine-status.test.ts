@@ -28,6 +28,20 @@ describe("Growth Engine status summary", () => {
     expect(summariseMilestones([m("1", "complete")]).next).toBeNull();
   });
 
+  it("weights progress like the client's workstream tracker when weights are set", () => {
+    const summary = summariseMilestones([
+      { ...m("marketing", "in_progress"), weight: 45, progress: 20 },
+      { ...m("website", "in_progress"), weight: 20, progress: 75 },
+      { ...m("ai", "in_progress"), weight: 35, progress: 55 },
+      { ...m("management", "planned"), weight: 0 },
+      { ...m("discovery", "complete"), weight: 0 },
+      { ...m("access", "waiting", "Client"), weight: 0 },
+    ]);
+    expect(summary.weighted).toBe(true);
+    expect(summary.percent).toBe(43);
+    expect(summary.complete).toBe(1);
+  });
+
   it("treats missing or unknown data safely", () => {
     expect(summariseMilestones(null)).toMatchObject({ total: 0, percent: 0, next: null, groups: [] });
     expect(normaliseMilestones([m("1", "blocked"), null, { id: "x" }])).toEqual([
