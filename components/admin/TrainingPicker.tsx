@@ -9,9 +9,11 @@ interface TrainingPickerProps {
   selectedIds: string[];
   onToggle: (id: string) => void;
   modules?: TrainingModule[];
+  /** Button label; defaults to "Link training". */
+  label?: string;
 }
 
-export default function TrainingPicker({ selectedIds, onToggle, modules: modulesProp }: TrainingPickerProps) {
+export default function TrainingPicker({ selectedIds, onToggle, modules: modulesProp, label = "Link training" }: TrainingPickerProps) {
   const [open, setOpen] = useState(false);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [fetchedModules, setFetchedModules] = useState<TrainingModule[]>([]);
@@ -43,9 +45,9 @@ export default function TrainingPicker({ selectedIds, onToggle, modules: modules
         onClick={() => setOpen(true)}
         className="ws-btn ws-btn-sm ws-focus"
       >
-        <Icon name="book" size={13} />
-        Link training
-        {selectedIds.length > 0 && (
+        <Icon name={label === "Link training" ? "book" : "plus"} size={13} />
+        {label}
+        {label === "Link training" && selectedIds.length > 0 && (
           <span className="ws-seg-count">
             {selectedIds.length}
           </span>
