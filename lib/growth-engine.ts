@@ -46,7 +46,8 @@ export interface GrowthWorkspace {
   updated_at: string;
 }
 
-export type GrowthMilestoneStatus = "planned" | "in_progress" | "complete";
+/** "waiting" means the next step needs something from the client; shown to them as "Needs your input". */
+export type GrowthMilestoneStatus = "planned" | "in_progress" | "waiting" | "complete";
 
 export interface GrowthMilestone {
   id: string;
@@ -55,6 +56,19 @@ export interface GrowthMilestone {
   status: GrowthMilestoneStatus;
   targetDate?: string;
   note?: string;
+  /** Optional 0-100 progress within this milestone (e.g. a workstream that is 55% built). */
+  progress?: number;
+  /** Optional relative weight. When any milestone has a weight or progress, overall progress is weighted. */
+  weight?: number;
+}
+
+export interface GrowthNote {
+  id: string;
+  client_id: string;
+  author_id: string | null;
+  author_name: string;
+  body: string;
+  created_at: string;
 }
 
 export interface GrowthAsset {

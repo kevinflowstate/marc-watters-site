@@ -1,0 +1,51 @@
+/*
+ * Growth Engine status view (Kevin, 1 Dec 2026). Shared by the client workspace,
+ * the admin drawer and the non-member overview. Flat product UI: reads the .ws tokens,
+ * 1px lines, no shadows, colour only for status.
+ */
+
+.ge-status { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ge-status .ws-stat.is-static { cursor: default; }
+.ge-status .ws-stat.is-static:hover { background: transparent; }
+.ge-status-clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ge-status-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ge-status-stack { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 1100px) { .ge-status-cols { grid-template-columns: minmax(0, 1fr); } }
+
+.ge-status-bar { padding: 12px 14px 4px; }
+.ge-status-bar + div > div:first-child .ws-group { margin-top: 4px; }
+.ge-status-empty { padding: 14px; }
+
+.ge-ms-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  min-height: 40px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--ws-line);
+}
+.ws-group + .ge-ms-row { border-top: 0; }
+.ge-ms-row > .ws-status-ic { margin-top: 2px; }
+.ge-ms-row .ws-row-title,
+.ge-ms-row .ws-row-sub { display: block; }
+.ge-ms-row .ws-wrap { white-space: normal; overflow: visible; text-overflow: clip; }
+.ge-ms-row.is-done .ws-row-title { color: var(--ws-ink-3); }
+.ge-ms-meta { text-align: right; white-space: nowrap; }
+@media (max-width: 640px) {
+  .ge-ms-row { grid-template-columns: 14px minmax(0, 1fr); }
+  .ge-ms-meta { grid-column: 2; text-align: left; }
+}
+.ge-status .ws-num { font-variant-numeric: tabular-nums; }
+
+/* ---------- Notes (admin only) ---------- */
+.ge-notes-form { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
+.ge-notes-form textarea { min-height: 76px; resize: vertical; }
+.ge-notes-form-foot { display: flex; align-items: center; gap: 8px; }
+.ge-note { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 10px 14px; border-top: 1px solid var(--ws-line); }
+.ge-note-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ge-note-who { font-size: 13px; font-weight: 600; color: var(--ws-ink); }
+.ge-note-body { margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ws-ink-2); font-size: 13px; line-height: 1.5; }
+.ge-note-del { margin-left: auto; }
+
+.ge-drawer-stack { margin-top: 16px; }

@@ -3,8 +3,12 @@ import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireGrowthManager } from "@/lib/growth-engine";
 
-const statuses = new Set(["planned", "in_progress", "complete"]);
+const statuses = new Set(["planned", "in_progress", "waiting", "complete"]);
 const owners = new Set(["Flow State", "Client", "Shared"]);
+
+function percentOrUndefined(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : undefined;
+}
 
 function cleanMilestones(value: unknown) {
   if (!Array.isArray(value)) return [];
@@ -19,6 +23,8 @@ function cleanMilestones(value: unknown) {
         ? item.targetDate
         : undefined,
       note: typeof item.note === "string" ? item.note.trim().slice(0, 1200) : undefined,
+      progress: percentOrUndefined(item.progress),
+      weight: percentOrUndefined(item.weight),
     }))
     .filter((item) => item.title)
     .slice(0, 40);

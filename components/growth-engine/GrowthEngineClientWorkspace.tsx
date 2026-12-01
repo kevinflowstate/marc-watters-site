@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import GrowthEngineDataSetup from "@/components/growth-engine/GrowthEngineDataSetup";
 import GrowthEngineFiles from "@/components/growth-engine/GrowthEngineFiles";
+import GrowthNotes from "@/components/growth-engine/GrowthNotes";
 import ReportView from "@/components/growth-engine/ReportView";
 import { WsEmpty as EmptyState, WsNotice as InlineNotice, WsPageSkeleton as PageSkeleton } from "@/components/portal/WsState";
 import { Icon } from "@/components/ops/workspace/WorkspaceUI";
@@ -15,7 +16,7 @@ import type {
 } from "@/lib/growth-engine-admin";
 import type { GrowthMetric, GrowthMilestone, GrowthReport } from "@/lib/growth-engine";
 
-type WorkspaceTab = "overview" | "strategy" | "reports" | "milestones" | "files" | "data";
+type WorkspaceTab = "overview" | "strategy" | "reports" | "milestones" | "files" | "notes" | "data";
 
 interface ReportForm {
   id: string | null;
@@ -41,6 +42,7 @@ const tabs: Array<{ id: WorkspaceTab; label: string }> = [
   { id: "reports", label: "Reports" },
   { id: "milestones", label: "Milestones" },
   { id: "files", label: "Files" },
+  { id: "notes", label: "Notes" },
   { id: "data", label: "Data & automation" },
 ];
 
@@ -446,7 +448,7 @@ export default function GrowthEngineClientWorkspace({ clientId }: { clientId: st
                 <div key={milestone.id} className="ws-ge-ms">
                   <input value={milestone.title} onChange={(event) => updateMilestone(index, { title: event.target.value })} placeholder="Milestone" className="ws-input" />
                   <select value={milestone.owner} onChange={(event) => updateMilestone(index, { owner: event.target.value as GrowthMilestone["owner"] })} className="ws-input"><option>Flow State</option><option>Client</option><option>Shared</option></select>
-                  <select value={milestone.status} onChange={(event) => updateMilestone(index, { status: event.target.value as GrowthMilestone["status"] })} className="ws-input"><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="complete">Complete</option></select>
+                  <select value={milestone.status} onChange={(event) => updateMilestone(index, { status: event.target.value as GrowthMilestone["status"] })} className="ws-input"><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="waiting">Needs client input</option><option value="complete">Complete</option></select>
                   <input type="date" value={milestone.targetDate || ""} onChange={(event) => updateMilestone(index, { targetDate: event.target.value })} className="ws-input" />
                   <button type="button" onClick={() => setMilestones((current) => current.filter((_, milestoneIndex) => milestoneIndex !== index))} className="ws-btn ws-btn-quiet ws-btn-sm ws-focus ws-ge-remove">Remove</button>
                 </div>
@@ -456,6 +458,8 @@ export default function GrowthEngineClientWorkspace({ clientId }: { clientId: st
             </div>
           </section>
         )}
+
+        {tab === "notes" && <GrowthNotes clientId={client.id} />}
 
         {tab === "files" && (
           <GrowthEngineFiles clientId={client.id} assets={client.assets} onChanged={load} />
