@@ -20,11 +20,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
     if (!profile) return NextResponse.json({ error: "Not assigned" }, { status: 403 });
 
     const allowed = await getAccessibleModuleIds(admin, profile.id);
+    if (!allowed.size) return NextResponse.json({ error: "Not assigned" }, { status: 403 });
+    const url = `/api/media/training-video/${file}`;
     const { data: lessons } = await admin.from("module_content")
       .select("module_id, training_modules!inner(is_published)")
       .eq("training_modules.is_published", true)
-      .eq("content_type", "video").eq("content_url", `/api/media/training-video/${file}`);
-    if (!lessons?.some(({ module_id }) => allowed.has(module_id))) {
+      .in("module_id", [...allowed])
+      .or(`and(content_type.eq.video,content_url.eq.${url}),attachments.cs.${JSON.stringify([{ url }])}`)
+      .limit(1);
+    if (!lessons?.length) {
       return NextResponse.json({ error: "Not assigned" }, { status: 403 });
     }
   }

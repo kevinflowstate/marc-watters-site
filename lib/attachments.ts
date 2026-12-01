@@ -32,6 +32,7 @@ export function guessAttachmentType(fileName: string, mimeType?: string): Attach
   const lower = fileName.toLowerCase();
   const mime = mimeType?.toLowerCase() || "";
 
+  if (lower.endsWith(".mp4") || mime === "video/mp4") return "video";
   if (lower.endsWith(".pdf") || mime.includes("pdf")) return "pdf";
   if (
     lower.endsWith(".xls") ||
@@ -74,5 +75,5 @@ export function formatFileSize(bytes: number): string {
 }
 
 function isAttachmentType(value: string): value is Attachment["type"] {
-  return ["pdf", "sheet", "doc", "image", "audio", "other"].includes(value);
+  return ["pdf", "sheet", "doc", "image", "audio", "video", "other"].includes(value);
 }
