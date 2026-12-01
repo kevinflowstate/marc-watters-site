@@ -1,127 +1,163 @@
-import "./growth-status.css";
-import { Icon, StatusIcon } from "@/components/ops/workspace/WorkspaceUI";
+import Script from "next/script";
+import "@/app/cbbgrowthengine/growth-engine-booking.css";
+import "./growth-engine-portal.css";
+import { GROWTH_ENGINE_CALENDAR_ID } from "@/lib/growth-engine-pipeline";
 
-/** The CBB Growth Engine booking calendar, on the existing private booking page. */
-export const GROWTH_ENGINE_BOOKING_URL = "/cbbgrowthengine#book";
+// Same fonts and look as the CBB Growth Engine page (/cbbgrowthengine), loaded in the browser.
+const FONTS =
+  "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap";
+const WIDGET_URL = `https://api.leadconnectorhq.com/widget/booking/${GROWTH_ENGINE_CALENDAR_ID}`;
+const IMG = "/images/growth-engine";
 
-const LEAD_GENERATION = [
-  ["Ads run for you", "Facebook and Instagram campaigns aimed at the jobs you want more of."],
-  ["An instant reply to every enquiry", "An AI appointment setter answers straight away, day or night, and books qualified calls into your diary."],
-  ["A website built to be found", "Set up for Google and AI search, and to turn visitors into enquiries."],
-  ["No more missed calls", "An AI receptionist answers when you're on site, takes the details and books a callback."],
+const leadGen: [string, string][] = [
+  ["Ads run for you.", "Facebook and Instagram campaigns aimed at the jobs you want, in the areas you work."],
+  ["Every enquiry answered in seconds.", "An AI appointment setter qualifies the job and books the good ones into your diary."],
+  ["A website built to be found.", "Set up for Google and AI search, and to turn visitors into enquiries."],
+  ["No more missed calls.", "An AI receptionist answers while you're on the tools and books a callback."],
 ];
 
-const AI_INTEGRATION = [
-  ["Map", "We go through how you quote, invoice, schedule and get paid, and find where the hours go."],
-  ["Build", "Your tools are built and tested on your own jobs before they go near a customer."],
-  ["Run", "We run it alongside you and your team until it's bedded in."],
+const integration: [string, string][] = [
+  ["Map it.", "How you quote, price and get paid, and where the hours actually go."],
+  ["Build it.", "Your AI team, agent by agent, tested on your own jobs before it goes live."],
+  ["Run it.", "Alongside you on real work until it's bedded in. You keep the big calls."],
 ];
 
-const STEPS = [
-  ["Growth call", "A straight look at where the business is and what's in the way."],
-  ["Map", "The plan, the systems it needs and where the work will come from."],
-  ["Build", "Campaigns go live and your AI tools are built to the one plan."],
-  ["Run and grow", "Weekly reports here in your portal, and we keep tightening it."],
+const flow = [
+  { n: "01", t: "The ad", s: "Shown to homeowners near you" },
+  { n: "02", t: "Instant reply", s: "AI answers in seconds" },
+  { n: "03", t: "Qualified", s: "Job, budget, timing, area" },
+  { n: "04", t: "Booked", s: "Straight into your diary" },
+  { n: "05", t: "You quote", s: "Turn up to a warm lead" },
 ];
 
-function BookButton({ primary = true }: { primary?: boolean }) {
+const rules: [string, string][] = [
+  ["Nothing goes out without you", "Every quote, invoice and message comes to you as a draft first."],
+  ["It never touches money", "It tells you who owes you and drafts the chaser. It can't move a penny."],
+  ["It asks instead of guessing", "A rate it doesn't have or a job that might clash, it asks first."],
+  ["You own it", "Your accounts, your data, built inside what you already use."],
+];
+
+function Book({ className = "" }: { className?: string }) {
   return (
-    <a
-      href={GROWTH_ENGINE_BOOKING_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`ws-btn ws-focus${primary ? " ws-btn-primary" : ""}`}
-      aria-label="Book a call about the Growth Engine (opens the booking calendar in a new tab)"
-    >
-      <Icon name="calendar" size={14} />
+    <a className={`geb-btn ${className}`} href="#ge-book">
       Book a call
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" /></svg>
     </a>
   );
 }
 
-/** For portal clients not on the Growth Engine: what it includes, in brief, and a way to book a call. */
+/**
+ * For portal clients not on the Growth Engine: a condensed version of the CBB Growth Engine page
+ * in the same site-board style, with the booking calendar embedded so they can book without leaving.
+ */
 export default function GrowthEngineOverview() {
   return (
-    <div className="ws ws-page">
-      <header className="ws-ph">
-        <div className="min-w-0">
-          <h1 className="ws-title">Growth Engine</h1>
-          <p className="ws-meta mt-1 max-w-2xl">
-            Done-for-you lead generation and AI for construction businesses, built around how you work and run alongside you.
+    <div className="geb geb-portal">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+      <link rel="stylesheet" href={FONTS} precedence="default" />
+
+      <section className="geb-hero">
+        <div className="geb-hero-bg" role="img" aria-label="A builder in his van at night on his phone" />
+        <div className="geb-wrap geb-hero-in">
+          <p className="geb-eyebrow">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${IMG}/cbb-b.png`} alt="" width={34} height={40} />
+            <span>CBB Growth Engine</span>
           </p>
+          <h1 className="geb-h1">
+            More work in. <span className="geb-brush">Less graft</span> running it.
+          </h1>
+          <p className="geb-sub">
+            Two systems built around your business. AI lead generation that keeps the diary full, and AI integration that
+            takes the office work off your plate.
+          </p>
+          <div className="geb-ctas">
+            <Book />
+            <span className="geb-note">30 minutes. Bring the jobs you want more of.</span>
+          </div>
         </div>
-        <div className="ws-ph-acts">
-          <BookButton />
-        </div>
-      </header>
+      </section>
 
-      <div className="ge-ov">
-        <div className="ge-ov-two">
-          <section className="ws-panel" aria-labelledby="ge-ov-leads">
-            <header className="ws-panel-head">
-              <div className="min-w-0">
-                <h2 id="ge-ov-leads" className="ws-h2">AI lead generation</h2>
-                <p className="ws-caption">A fuller diary of qualified jobs.</p>
-              </div>
-            </header>
-            <div className="ge-ov-body">
-              <ul className="ge-ov-list">
-                {LEAD_GENERATION.map(([title, text]) => (
-                  <li key={title} className="ge-ov-li">
-                    <StatusIcon tone="ok" />
-                    <span><b>{title}.</b> {text}</span>
-                  </li>
-                ))}
+      <section className="geb-sec">
+        <div className="geb-wrap">
+          <div className="geb-head">
+            <p className="geb-lbl">What it is</p>
+            <h2 className="geb-h2">Two engines. <span className="geb-brush">One business.</span></h2>
+          </div>
+          <div className="geb-engines">
+            <article className="geb-engine">
+              <span className="geb-engine-n" aria-hidden>01</span>
+              <h3>AI Lead Generation</h3>
+              <ul className="geb-ticks is-single">
+                {leadGen.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}
               </ul>
-            </div>
-          </section>
-
-          <section className="ws-panel" aria-labelledby="ge-ov-ai">
-            <header className="ws-panel-head">
-              <div className="min-w-0">
-                <h2 id="ge-ov-ai" className="ws-h2">Construction AI integration</h2>
-                <p className="ws-caption">Your evenings back.</p>
-              </div>
-            </header>
-            <div className="ge-ov-body">
-              <ul className="ge-ov-list">
-                {AI_INTEGRATION.map(([title, text]) => (
-                  <li key={title} className="ge-ov-li">
-                    <StatusIcon tone="ok" />
-                    <span><b>{title}.</b> {text}</span>
-                  </li>
-                ))}
+              <span className="geb-engine-out"><b>The result</b>A fuller diary of qualified jobs</span>
+            </article>
+            <article className="geb-engine">
+              <span className="geb-engine-n" aria-hidden>02</span>
+              <h3>Construction AI Integration</h3>
+              <ul className="geb-ticks is-single">
+                {integration.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}
               </ul>
-              <p className="ws-caption">
-                Quotes, variations, invoices, chasing payments, the site diary and messages, handled from your phone. Nothing goes to a customer without your say-so.
-              </p>
-            </div>
-          </section>
-        </div>
+              <span className="geb-engine-out"><b>The result</b>Quotes, invoices, the site diary and chasing money handled from your phone. Your evenings back.</span>
+            </article>
+          </div>
 
-        <section className="ws-panel" aria-labelledby="ge-ov-start">
-          <header className="ws-panel-head">
-            <h2 id="ge-ov-start" className="ws-h2">How it starts</h2>
-          </header>
-          <ol className="ge-ov-steps">
-            {STEPS.map(([title, text], index) => (
-              <li key={title} className="ge-ov-step">
-                <span className="ge-ov-step-n">{String(index + 1).padStart(2, "0")}</span>
-                <span className="ws-h3">{title}</span>
-                <span className="ws-caption">{text}</span>
+          <ol className="geb-flow" aria-label="How a lead becomes a booked job">
+            {flow.map((f) => (
+              <li key={f.n}>
+                <span className="geb-flow-n">{f.n}</span>
+                <b>{f.t}</b>
+                <span>{f.s}</span>
               </li>
             ))}
           </ol>
-        </section>
+        </div>
+      </section>
 
-        <section className="ws-panel ge-ov-cta" aria-labelledby="ge-ov-book">
-          <div>
-            <h2 id="ge-ov-book" className="ws-h2">See if it fits your business</h2>
-            <p className="ws-meta mt-1">30 minutes on Zoom. Bring the jobs you want more of, and leave with a clear plan either way.</p>
+      <section className="geb-sec geb-rules-sec">
+        <div className="geb-wrap">
+          <div className="geb-head">
+            <p className="geb-lbl">You stay in charge</p>
+            <h2 className="geb-h2 is-md">It does the graft. You make the calls.</h2>
           </div>
-          <BookButton />
-        </section>
-      </div>
+          <div className="geb-rules">
+            {rules.map(([h, t]) => (
+              <div key={h} className="geb-rule"><h3>{h}</h3><p>{t}</p></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="geb-sec geb-book" id="ge-book">
+        <div className="geb-book-bg" aria-hidden />
+        <div className="geb-wrap geb-book-in">
+          <div className="geb-book-copy">
+            <p className="geb-lbl">Discuss your growth</p>
+            <h2 className="geb-h2 is-md">Pick a time. <span className="geb-brush">Let&apos;s talk.</span></h2>
+            <p className="geb-lede">
+              A straight 30-minute call about your business: where your work comes from, where your week goes, and which
+              engine would make the biggest difference first.
+            </p>
+            <ul className="geb-ticks is-single">
+              <li><b>30 minutes on Zoom.</b> Link sent straight to your inbox.</li>
+              <li><b>No obligation.</b> Walk away with a clear plan either way.</li>
+              <li><b>Easy to move.</b> Reschedule from your confirmation email.</li>
+            </ul>
+          </div>
+          <div className="geb-cal">
+            <iframe
+              src={WIDGET_URL}
+              title="Book your Growth Engine call"
+              className="geb-iframe"
+              scrolling="no"
+              id={`${GROWTH_ENGINE_CALENDAR_ID}_portal`}
+            />
+          </div>
+        </div>
+      </section>
+
+      <Script src="https://link.msgsndr.com/js/form_embed.js" strategy="afterInteractive" />
     </div>
   );
 }

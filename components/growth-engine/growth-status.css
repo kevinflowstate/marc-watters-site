@@ -48,24 +48,4 @@
 .ge-note-body { margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ws-ink-2); font-size: 13px; line-height: 1.5; }
 .ge-note-del { margin-left: auto; }
 
-/* ---------- Overview for clients not on the Growth Engine ---------- */
-.ge-ov { display: flex; flex-direction: column; gap: 16px; }
-.ge-ov-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 900px) { .ge-ov-two { grid-template-columns: minmax(0, 1fr); } }
-.ge-ov-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-.ge-ov-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.ge-ov-li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 13px; line-height: 1.5; color: var(--ws-ink-2); }
-.ge-ov-li > .ws-status-ic { margin-top: 3px; }
-.ge-ov-li b { color: var(--ws-ink); font-weight: 600; }
-.ge-ov-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ge-ov-step { padding: 14px; border-left: 1px solid var(--ws-line); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ge-ov-step:first-child { border-left: 0; }
-.ge-ov-step-n { font-size: 12px; color: var(--ws-ink-3); font-variant-numeric: tabular-nums; }
-@media (max-width: 900px) {
-  .ge-ov-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ge-ov-step:nth-child(odd) { border-left: 0; }
-  .ge-ov-step:nth-child(n + 3) { border-top: 1px solid var(--ws-line); }
-}
-.ge-ov-cta { display: flex; align-items: center; gap: 16px; padding: 16px; flex-wrap: wrap; }
-.ge-ov-cta > div { flex: 1 1 280px; min-width: 0; }
 .ge-drawer-stack { margin-top: 16px; }
