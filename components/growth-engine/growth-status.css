@@ -68,3 +68,4 @@
 }
 .ge-ov-cta { display: flex; align-items: center; gap: 16px; padding: 16px; flex-wrap: wrap; }
 .ge-ov-cta > div { flex: 1 1 280px; min-width: 0; }
+.ge-drawer-stack { margin-top: 16px; }

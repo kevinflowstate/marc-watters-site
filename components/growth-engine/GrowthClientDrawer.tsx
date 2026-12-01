@@ -57,6 +57,7 @@ export default function GrowthClientDrawer({ client, onClose }: { client: Growth
           </p>
         </div>
 
+        <div className="ge-status-stack ge-drawer-stack">
         <GrowthStatusView
           audience="admin"
           compact
@@ -66,6 +67,7 @@ export default function GrowthClientDrawer({ client, onClose }: { client: Growth
         />
 
         <GrowthNotes clientId={client.id} />
+        </div>
       </div>
 
       <div className="ws-drawer-foot">
