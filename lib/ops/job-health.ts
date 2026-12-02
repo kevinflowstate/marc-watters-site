@@ -18,6 +18,8 @@ export type ExpectedJob = {
   dueBy: number;
   /** Only these London weekdays (Mon..Fri). Omitted = every weekday. */
   days?: string[];
+  /** Only results whose run_key starts with this count (several jobs can share a kind). */
+  runKeyPrefix?: string;
 };
 
 /** Only the jobs that are switched on. Add a job here when it is activated. */
@@ -25,6 +27,9 @@ export const ACTIVE_JOBS: ExpectedJob[] = [
   { key: "daily", name: "Daily attention brief (08:30)", kind: "daily_brief", dueBy: 9 * 60 + 40 },
   { key: "sales", name: "Sales-call reviews (17:30)", kind: "sales_review", dueBy: 18 * 60 + 40 },
   { key: "thursday", name: "Thursday report commentary (09:00)", kind: "weekly_report", dueBy: 10 * 60 + 10, days: ["Thu"] },
+  // Every completed weekday scan writes a dated aggregate, including zero forwards (cbb-ops-knowledge
+  // docs/HUBDOC-FORWARDING-JOB.md), so a missing one means the run stopped or never happened.
+  { key: "hubdoc", name: "Receipts to Hubdoc (07:30)", kind: "payments", dueBy: 9 * 60 + 15, runKeyPrefix: "hubdoc:" },
 ];
 
 export function londonClock(now: Date) {
@@ -87,7 +92,7 @@ export async function checkScheduledJobs(
   const raiseTask = deps.raiseTask ?? createTask;
   for (const job of ACTIVE_JOBS) {
     if (job.days && !job.days.includes(clock.day)) continue;
-    const mine = rows.filter((r) => r.kind === job.kind);
+    const mine = rows.filter((r) => r.kind === job.kind && (!job.runKeyPrefix || r.run_key.startsWith(job.runKeyPrefix)));
     if (mine.some((r) => r.outcome === "failed")) {
       const ref = `job-health:failed:${job.key}:${clock.date}`;
       await raise(
