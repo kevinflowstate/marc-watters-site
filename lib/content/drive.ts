@@ -2,7 +2,8 @@ import { connectContentDrive } from "@/lib/ops/drive-connection";
 import { contentResponseBytes } from "@/lib/ops/content-pack";
 import { OpsError } from "@/lib/ops/tasks";
 import { inboxFolder } from "./config";
-import { currentMonthFolders } from "./matching";
+import { currentMonthFolders, monthFolder } from "./matching";
+import { londonDate } from "./slots";
 import type { DriveFile } from "./types";
 export const DRIVE_FILES = "https://www.googleapis.com/drive/v3/files";
 const folderMime = "application/vnd.google-apps.folder";
@@ -66,17 +67,22 @@ async function children(parent: string, token: string): Promise<DriveFile[]> {
   } while (pageToken);
   return files;
 }
-/** Map mode reads metadata only. Intake descends solely into current/next month folders. No shortcuts followed. */
+/** Map mode reads metadata only. Intake also finds late uploads in the previous month’s folder. */
 export async function walkInbox(mode: "map" | "intake", now = new Date()) {
   const inbox = await connectInbox();
   if (!inbox) return { configured: false, files: [] as DriveFile[], token: "" };
   const token = inbox.connection.accessToken;
   const roots = await children(inbox.root, token);
   const files: DriveFile[] = roots.map((f) => ({ ...f, path: [f.name] }));
+  const folders = roots.filter((f) => f.mimeType === folderMime);
+  const [year, month] = londonDate(now).split("-").map(Number);
+  // A clip can arrive after the month's final scan, before midnight in London.
+  const lastDay = new Date(Date.UTC(year, month - 1, 0, 12));
+  const previous = folders.filter((f) =>
+    monthFolder(f.name, lastDay.getUTCFullYear(), lastDay.getUTCMonth() + 1),
+  );
   const selected =
-    mode === "map"
-      ? roots.filter((f) => f.mimeType === folderMime)
-      : currentMonthFolders(roots, now);
+    mode === "map" ? folders : [...currentMonthFolders(folders, now), ...previous];
   const queue = selected.map((f) => ({
     id: f.id,
     path: [f.name],
@@ -104,9 +110,21 @@ export async function walkInbox(mode: "map" | "intake", now = new Date()) {
         queue.push({ id: f.id, path: item.path, monthId: parent.monthId });
     }
   }
+  if (mode === "map") return { configured: true, files, token };
+  const previousIds = new Set(previous.map((f) => f.id));
+  const cutoff = londonDate(lastDay);
+  const lateVideos = files.filter((f) =>
+    f.monthId && previousIds.has(f.monthId) && f.mimeType.startsWith("video/") &&
+    f.createdTime && londonDate(f.createdTime) >= cutoff,
+  );
+  const lateIds = new Set(lateVideos.map((f) => f.id));
+  const lateMonths = new Set(lateVideos.map((f) => f.monthId));
   return {
     configured: true,
-    files: mode === "intake" ? files.filter((f) => f.monthId) : files,
+    files: files.filter((f) => f.monthId && (
+      !previousIds.has(f.monthId) || lateIds.has(f.id) ||
+      (lateMonths.has(f.monthId) && !f.mimeType.startsWith("video/"))
+    )),
     token,
   };
 }

@@ -25,7 +25,12 @@ const tree: Record<string, object[]> = {
     },
   ],
   dec: [],
-  oct: [{ id: "old-video", name: "old.mp4", mimeType: "video/mp4" }],
+  oct: [
+    { id: "old-video", name: "old.mp4", mimeType: "video/mp4", createdTime: "2026-10-12T12:00:00Z" },
+    { id: "late-video", name: "clip.mp4", mimeType: "video/mp4", createdTime: "2026-11-01T12:00:00Z" },
+    { id: "boundary-video", name: "last.mp4", mimeType: "video/mp4", createdTime: "2026-10-31T23:55:00Z" },
+    { id: "early-caption", name: "caption.pdf", mimeType: "application/pdf", createdTime: "2026-10-28T12:00:00Z" },
+  ],
 };
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -50,10 +55,13 @@ function setup() {
   return parents;
 }
 describe("read-only Drive walking", () => {
-  it("finds video at arbitrary depth while leaving old months unread", async () => {
+  it("finds nested videos, late uploads and their earlier captions without queueing archived clips", async () => {
     const parents = setup();
     const r = await walkInbox("intake", new Date("2026-11-13Z"));
-    expect(parents).not.toContain("oct");
+    expect(parents).toContain("oct");
+    expect(r.files.filter((f) => f.monthId === "oct").map((f) => f.id)).toEqual([
+      "late-video", "boundary-video", "early-caption",
+    ]);
     expect(r.files.find((f) => f.id === "video")?.path).toEqual([
       "November 2026",
       "Content",
