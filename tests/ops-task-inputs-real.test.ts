@@ -12,9 +12,9 @@ import { onboardFromPayment } from "@/lib/ops/stripe-new-client";
 describe("automated tasks pass the real task checks", () => {
   it("job health tasks are accepted", async () => {
     const r = await checkScheduledJobs(new Date("2026-11-10T19:00:00Z"), { results: async () => [] });
-    expect(r.raised).toHaveLength(2);
+    expect(r.raised).toHaveLength(3);
     await reportFileProblems([{ trusted: true, name: "x.json", reason: "bad" }], new Date("2026-11-10T12:00:00Z"));
-    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(rpc).toHaveBeenCalledTimes(4);
     for (const call of rpc.mock.calls) expect(call[1].p_data).toMatchObject({ assignee: "flowstate", source: "system" });
   });
 
