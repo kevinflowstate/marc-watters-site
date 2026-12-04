@@ -277,3 +277,32 @@ it("queues a native edit Doc only if its revision, parent and editor survive exp
     else expect(queueEdit).not.toHaveBeenCalled();
   }
 });
+
+it("imports only a stable native Hubdoc result matching its dated title", async () => {
+  const date = "2026-11-10";
+  const file = driveFile("hubdoc-doc-123456", {
+    name: `CBB Hubdoc result ${date}`, mimeType: "application/vnd.google-apps.document",
+    md5Checksum: undefined, size: undefined, parents: [FOLDER], version: "5",
+  });
+  for (const [key, version, valid] of [
+    [`hubdoc:${date}:scheduled`, "5", true],
+    ["hubdoc:2026-11-09:scheduled", "5", false],
+    [`hubdoc:${date}:scheduled`, "6", false],
+  ] as const) {
+    const payload = { ...result(key), kind: "payments", outcome: "partial" };
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.searchParams.has("q")) {
+        expect(url.searchParams.get("q")).toContain("name contains 'CBB Hubdoc result '");
+        return Response.json({ files: [file] });
+      }
+      if (url.pathname.endsWith("/export")) return new Response("\ufeff" + JSON.stringify(payload));
+      return Response.json({ version, parents: [FOLDER], trashed: false, lastModifyingUser: { emailAddress: OWNER } });
+    });
+    const submit = vi.fn(async () => ({ received_at: NOW.toISOString() }));
+    const out = await importDriveResults({ folderId: FOLDER, ownerEmails: [OWNER], now: NOW, connect, fetch, submit });
+    expect(out).toMatchObject({ saved: valid ? 1 : 0, invalid: valid ? 0 : 1 });
+    if (valid) expect(submit).toHaveBeenCalledWith(payload, DRIVE_RESULTS_ACTOR);
+    else expect(submit).not.toHaveBeenCalled();
+  }
+});

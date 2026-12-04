@@ -141,7 +141,7 @@ export async function importDriveResults(
     "trashed = false",
     `modifiedTime > '${since}'`,
     options.lessonDate ? `mimeType = 'application/vnd.google-apps.document' and name = 'CBB lesson edit ${options.lessonDate}'`
-      : "(mimeType = 'application/json' or mimeType = 'text/plain')",
+      : "(mimeType = 'application/json' or mimeType = 'text/plain' or (mimeType = 'application/vnd.google-apps.document' and name contains 'CBB Hubdoc result '))",
   ].join(" and ");
   const listUrl =
     `${FILES_URL}?` +
@@ -187,18 +187,23 @@ export async function importDriveResults(
     // Owner alone is not enough: someone else with edit access could rewrite Marc's file.
     const editor = file.lastModifyingUser?.emailAddress;
     const size = Number(file.size ?? 0);
-    const nativeEdit = file.mimeType === "application/vnd.google-apps.document" && /^CBB lesson edit \d{4}-\d{2}-\d{2}$/.test(String(file.name));
+    const native = file.mimeType === "application/vnd.google-apps.document";
+    const hubdocDate = /^CBB Hubdoc result (\d{4}-\d{2}-\d{2})$/.exec(String(file.name))?.[1];
+    if (native && !(options.lessonDate ? file.name === `CBB lesson edit ${options.lessonDate}` : hubdocDate)) {
+      outcome.skipped++;
+      continue;
+    }
     if (
       typeof file.id !== "string" ||
       !idPattern.test(file.id) ||
       typeof owner !== "string" ||
       !config.ownerEmails.includes(owner.toLowerCase()) ||
       typeof editor !== "string" ||
-      (!nativeEdit && (typeof file.md5Checksum !== "string" || !/^[a-f0-9]{32}$/.test(file.md5Checksum))) ||
+      (!native && (typeof file.md5Checksum !== "string" || !/^[a-f0-9]{32}$/.test(file.md5Checksum))) ||
       !config.ownerEmails.includes(editor.toLowerCase()) ||
       file.capabilities?.canDownload !== true ||
       file.capabilities?.canEdit !== false ||
-      (!nativeEdit && !(size > 0 && size <= MAX_FILE_BYTES))
+      (!native && !(size > 0 && size <= MAX_FILE_BYTES))
     ) {
       outcome.skipped += 1;
       const trusted =
@@ -214,46 +219,54 @@ export async function importDriveResults(
       );
       continue;
     }
-    if (nativeEdit) {
+    let documents: unknown[];
+    if (native) {
       try {
         if (typeof file.version !== "string" || !Array.isArray(file.parents) || !file.parents.includes(config.folderId))
           throw new Error("document identity unavailable");
         const id = encodeURIComponent(file.id as string);
         const exported = await driveText(`${FILES_URL}/${id}/export?mimeType=text%2Fplain`, connection.accessToken, request, MAX_FILE_BYTES);
-        if (!exported.ok) throw new Error("could not export the edit document");
+        if (!exported.ok) throw new Error("could not export the document");
         // Docs have no content MD5. Pin the revision, location and last editor across the export.
         const metadata = await driveText(`${FILES_URL}/${id}?fields=version,parents,trashed,lastModifyingUser(emailAddress)&supportsAllDrives=true`, connection.accessToken, request, 4096);
         const after = metadata.ok ? JSON.parse(metadata.text) : null;
         if (after?.version !== file.version || after.trashed || !after.parents?.includes(config.folderId) ||
             after.lastModifyingUser?.emailAddress !== editor) throw new Error("document changed during export");
-        await (options.queueEdit ?? queueLessonEdit)(JSON.parse(exported.text.trim()), String(file.name));
-        outcome.saved++;
+        const payload = JSON.parse(exported.text.trim());
+        if (options.lessonDate) {
+          await (options.queueEdit ?? queueLessonEdit)(payload, String(file.name));
+          outcome.saved++;
+          continue;
+        }
+        if (payload?.kind !== "payments" || payload.run_key !== `hubdoc:${hubdocDate}:scheduled`)
+          throw new OpsError("Hubdoc result kind or run key does not match its dated title", 400);
+        documents = [payload];
       } catch (error) {
         outcome.invalid++;
-        problem(error instanceof OpsError ? error.message : "the lesson edit document was unreadable or changed during export");
-      }
-      continue;
-    }
-    let documents: unknown[];
-    try {
-      const body = await driveText(
-        `${FILES_URL}/${encodeURIComponent(file.id)}?alt=media&supportsAllDrives=true`,
-        connection.accessToken,
-        request,
-        MAX_FILE_BYTES,
-      );
-      // The bytes must be the version whose owner and editor were checked above.
-      if (!body.ok || body.md5 !== file.md5Checksum) {
-        outcome.skipped += 1;
-        problem("it could not be downloaded intact");
+        problem(error instanceof OpsError ? error.message : "the document was unreadable or changed during export");
         continue;
       }
-      const parsed = JSON.parse(body.text);
-      documents = Array.isArray(parsed) ? parsed : [parsed];
-    } catch {
-      outcome.invalid += 1;
-      problem("it is not valid JSON");
-      continue;
+    } else {
+      try {
+        const body = await driveText(
+          `${FILES_URL}/${encodeURIComponent(file.id)}?alt=media&supportsAllDrives=true`,
+          connection.accessToken,
+          request,
+          MAX_FILE_BYTES,
+        );
+        // The bytes must be the version whose owner and editor were checked above.
+        if (!body.ok || body.md5 !== file.md5Checksum) {
+          outcome.skipped += 1;
+          problem("it could not be downloaded intact");
+          continue;
+        }
+        const parsed = JSON.parse(body.text);
+        documents = Array.isArray(parsed) ? parsed : [parsed];
+      } catch {
+        outcome.invalid += 1;
+        problem("it is not valid JSON");
+        continue;
+      }
     }
     if (!documents.length || documents.length > MAX_RESULTS_PER_FILE) {
       outcome.invalid += 1;
